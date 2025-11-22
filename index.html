@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mini Spotify Clone (No Auth)</title>
+  <style>
+    :root{--bg:#0f1724;--card:#111827;--muted:#9ca3af;--accent:#1db954}
+    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Arial}
+    body{margin:0;background:linear-gradient(180deg,#071022 0%, #071827 100%);color:#e6eef3}
+    .container{max-width:1100px;margin:28px auto;padding:18px}
+    header{display:flex;align-items:center;justify-content:space-between}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:48px;height:48px;border-radius:8px;background:var(--accent);display:grid;place-items:center;font-weight:700}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.7)}
+    .center{display:grid;place-items:center}
+    input,button,textarea,select{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+    button{cursor:pointer}
+    .row{display:flex;gap:12px}
+    .flex{display:flex;gap:12px}
+    .songs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:16px}
+    .song-card{display:flex;gap:12px;align-items:center}
+    .thumb{width:72px;height:72px;border-radius:8px;background:#0b1220;display:grid;place-items:center;overflow:hidden}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .meta{flex:1}
+    .controls{display:flex;gap:6px;align-items:center}
+    .small{font-size:13px;color:var(--muted)}
+    .big{font-size:16px;font-weight:600}
+    .admin-panel{margin-top:14px}
+    .hidden{display:none}
+    .login{max-width:420px;margin:24px auto}
+    .footer{margin-top:18px;color:var(--muted);font-size:13px}
+    .progress{height:6px;background:rgba(255,255,255,0.06);border-radius:6px;overflow:hidden}
+    .progress > i{display:block;height:100%;width:0;background:var(--accent)}
+    .btn-accent{background:var(--accent);border:none;color:#071022;padding:8px 12px;border-radius:8px}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .danger{background:#ff4d4f;color:#fff;border:none}
+    .muted{color:var(--muted)}
+    .top-actions{display:flex;gap:10px;align-items:center}
+    .search{flex:1}
+    @media (max-width:600px){.row{flex-direction:column}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <div style="font-weight:700">Mini Spotify Clone</div>
+          <div class="small muted">No premium — Enter name & listen</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="small muted">Not signed in</div>
+        <button id="btn-open-login" class="btn-ghost">Enter name</button>
+        <button id="btn-open-admin" class="btn-ghost">Admin</button>
+      </div>
+    </header>
+
+    <!-- Landing / Login for name -->
+    <div id="screen-landing" class="card center" style="margin-top:18px">
+      <div style="width:100%;max-width:720px">
+        <h2>Welcome — just enter your display name and continue</h2>
+        <p class="small muted">No authentication. Each device stores the display name locally.</p>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <input id="input-name" placeholder="Enter a display name (e.g. Priya)" />
+          <button id="btn-continue" class="btn-accent">Continue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main app -->
+    <div id="screen-app" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px">
+        <div>
+          <div class="small muted">Signed in as</div>
+          <div id="display-name" style="font-weight:700"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="search" class="search" placeholder="Search by title or artist" />
+          <button id="btn-logout" class="btn-ghost">Logout</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700">Songs</div>
+            <div class="small muted">Browse and play songs. Admin can add/edit/delete.</div>
+          </div>
+          <div>
+            <button id="btn-add-local" class="btn-accent">Add song (local)</button>
+            <button id="btn-sync" class="btn-ghost">Sync to API (optional)</button>
+          </div>
+        </div>
+
+        <div id="songs" class="songs-grid"></div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="thumb" id="now-thumb"><span class="small muted">—</span></div>
+          <div style="flex:1">
+            <div id="now-title" class="big">Nothing playing</div>
+            <div id="now-artist" class="small muted">—</div>
+            <div class="progress" style="margin-top:8px"><i id="now-progress"></i></div>
+            <div style="display:flex;gap:8px;margin-top:8px;align-items:center">
+              <button id="btn-play" class="btn-ghost">Play</button>
+              <button id="btn-pause" class="btn-ghost">Pause</button>
+              <button id="btn-stop" class="btn-ghost">Stop</button>
+              <div id="now-time" class="small muted">00:00 / 00:00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">Admin credentials — id: <strong>Yuva</strong>, pass: <strong>2004</strong>. Admin panel provides full CRUD and image/audio URL upload. Audio files and images should be hosted (or you can paste remote URLs).</div>
+    </div>
+
+    <!-- Admin login modal -->
+    <div id="screen-admin" class="hidden card login">
+      <h3>Admin Login</h3>
+      <div class="small muted">Use provided credentials to open admin panel.</div>
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+        <input id="admin-id" placeholder="Admin ID" />
+        <input id="admin-pass" placeholder="Password" />
+        <div style="display:flex;gap:8px">
+          <button id="btn-admin-login" class="btn-accent">Login</button>
+          <button id="btn-admin-cancel" class="btn-ghost">Cancel</button>
+        </div>
+      </div>
+
+      <div id="admin-panel" class="admin-panel hidden">
+        <hr style="margin:12px 0" />
+        <h4>Admin — Manage songs</h4>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+          <input id="song-title" placeholder="Title" />
+          <input id="song-artist" placeholder="Artist" />
+          <input id="song-audio" placeholder="Audio URL (mp3,ogg)" />
+          <input id="song-image" placeholder="Image URL (cover)" />
+          <button id="btn-save-song" class="btn-accent">Save / Add</button>
+        </div>
+        <div class="small muted" style="margin-top:8px">Selecting an existing song and clicking "Save / Add" will update it (edit mode).</div>
+        <div id="admin-songs" style="margin-top:12px"></div>
+        <div style="margin-top:8px"><button id="btn-admin-logout" class="danger">Logout Admin</button></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ----------------- Configuration -----------------
+       If you want to enable server-side sync, set API_ENDPOINT to your endpoint URL
+       and place your provided API key in API_KEY. The UI will still work fully offline
+       using localStorage if you leave API_ENDPOINT empty.
+    --------------------------------------------------*/
+    const API_ENDPOINT = ''; // <- optional: e.g. 'https://your-backend.example.com/songs'
+    const API_KEY = 'PUT_YOUR_API_KEY_HERE';
+
+    // Admin credentials (as requested)
+    const ADMIN_ID = 'Yuva';
+    const ADMIN_PASS = '2004';
+
+    // ----------------- Utilities -----------------
+    const $ = sel => document.querySelector(sel);
+    const qs = sel => Array.from(document.querySelectorAll(sel));
+
+    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,8)}
+
+    function timeFormat(sec){
+      if (!isFinite(sec)) return '00:00';
+      sec = Math.floor(sec);
+      const m = String(Math.floor(sec/60)).padStart(2,'0');
+      const s = String(sec%60).padStart(2,'0');
+      return `${m}:${s}`;
+    }
+
+    // ----------------- Storage -----------------
+    const STORAGE_KEY = 'mini_spotify_songs_v1';
+    function loadSongs(){
+      try{const raw=localStorage.getItem(STORAGE_KEY); if(raw) return JSON.parse(raw)}catch(e){}
+      // default sample songs (remote URLs recommended)
+      return [
+        {id:uid(),title:'Sample Track 1',artist:'Artist One',audio:'https://cdn.pixabay.com/download/audio/2022/03/15/audio_c1a3b4a2b0.mp3?filename=summer-happiness-110716.mp3',image:'https://picsum.photos/seed/1/400/400'},
+        {id:uid(),title:'Sample Track 2',artist:'Artist Two',audio:'https://cdn.pixabay.com/download/audio/2022/08/22/audio_2b9b6b4b10.mp3?filename=inspiring-ambient-11048.mp3',image:'https://picsum.photos/seed/2/400/400'}
+      ];
+    }
+    function saveSongs(s){ localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+
+    let songs = loadSongs();
+
+    // ----------------- DOM references -----------------
+    const screenLanding = $('#screen-landing');
+    const screenApp = $('#screen-app');
+    const screenAdmin = $('#screen-admin');
+    const displayNameEl = $('#display-name');
+    const inputName = $('#input-name');
+    const btnContinue = $('#btn-continue');
+    const btnOpenLogin = $('#btn-open-login');
+    const btnOpenAdmin = $('#btn-open-admin');
+    const btnLogout = $('#btn-logout');
+    const songsContainer = $('#songs');
+    const searchInput = $('#search');
+    const btnAddLocal = $('#btn-add-local');
+    const btnSync = $('#btn-sync');
+
+    // admin
+    const btnAdminLogin = $('#btn-admin-login');
+    const btnAdminCancel = $('#btn-admin-cancel');
+    const adminId = $('#admin-id');
+    const adminPass = $('#admin-pass');
+    const adminPanel = $('#admin-panel');
+    const adminSongs = $('#admin-songs');
+    const songTitle = $('#song-title');
+    const songArtist = $('#song-artist');
+    const songAudio = $('#song-audio');
+    const songImage = $('#song-image');
+    const btnSaveSong = $('#btn-save-song');
+    const btnAdminLogout = $('#btn-admin-logout');
+
+    // now playing
+    const nowThumb = $('#now-thumb');
+    const nowTitle = $('#now-title');
+    const nowArtist = $('#now-artist');
+    const nowProgress = $('#now-progress');
+    const nowTime = $('#now-time');
+    const btnPlay = $('#btn-play');
+    const btnPause = $('#btn-pause');
+    const btnStop = $('#btn-stop');
+
+    // audio engine
+    const audio = new Audio();
+    let nowPlayingId = null;
+
+    function renderSongs(filter=''){
+      songsContainer.innerHTML = '';
+      const f = filter.trim().toLowerCase();
+      const list = songs.filter(s => !f || s.title.toLowerCase().includes(f) || s.artist.toLowerCase().includes(f));
+      if(!list.length) songsContainer.innerHTML = '<div class="small muted">No songs found</div>';
+      list.forEach(s => {
+        const div = document.createElement('div'); div.className='card song-card';
+        div.innerHTML = `
+          <div class="thumb"><img src="${s.image||'https://picsum.photos/seed/'+s.id+'/400/400'}" alt="cover"></div>
+          <div class="meta">
+            <div class="big">${escapeHtml(s.title)}</div>
+            <div class="small muted">${escapeHtml(s.artist)}</div>
+          </div>
+          <div class="controls">
+            <button class="btn-ghost" data-action="play" data-id="${s.id}">Play</button>
+            <button class="btn-ghost" data-action="queue" data-id="${s.id}">Queue</button>
+            <button class="btn-ghost" data-action="share" data-id="${s.id}">Share</button>
+            <button class="btn-ghost" data-action="edit" data-id="${s.id}">Edit</button>
+            <button class="btn-ghost" data-action="delete" data-id="${s.id}">Delete</button>
+          </div>
+        `;
+        songsContainer.appendChild(div);
+      });
+    }
+
+    function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]) }
+
+    // play a song by id
+    function playSong(id){
+      const s = songs.find(x=>x.id===id); if(!s) return;
+      nowPlayingId = id;
+      audio.src = s.audio;
+      audio.play().catch(e=>console.warn('play failed',e));
+      nowThumb.innerHTML = `<img src="${s.image||'https://picsum.photos/seed/'+s.id+'/400/400'}" alt="cover">`;
+      nowTitle.textContent = s.title;
+      nowArtist.textContent = s.artist;
+    }
+
+    // update progress UI
+    audio.addEventListener('timeupdate', ()=>{
+      const pct = audio.duration ? (audio.currentTime/audio.duration)*100 : 0;
+      nowProgress.style.width = pct+'%';
+      nowTime.textContent = `${timeFormat(audio.currentTime)} / ${timeFormat(audio.duration)}`;
+    });
+    audio.addEventListener('ended', ()=>{ nowProgress.style.width='0%'; nowTime.textContent = `00:00 / ${timeFormat(audio.duration)}` });
+
+    btnPlay.addEventListener('click', ()=> audio.play());
+    btnPause.addEventListener('click', ()=> audio.pause());
+    btnStop.addEventListener('click', ()=>{ audio.pause(); audio.currentTime=0; nowProgress.style.width='0%'; nowTime.textContent = `00:00 / ${timeFormat(audio.duration)}` });
+
+    // button delegation for song actions
+    songsContainer.addEventListener('click', e=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const action = btn.dataset.action; const id = btn.dataset.id;
+      if(action==='play') playSong(id);
+      if(action==='delete') { if(confirm('Delete this song?')){ songs = songs.filter(x=>x.id!==id); saveSongs(songs); renderSongs(searchInput.value); renderAdminList(); }}
+      if(action==='edit') { const s = songs.find(x=>x.id===id); openAdminPanel(); populateAdminForm(s); }
+      if(action==='share') { navigator.clipboard?.writeText(window.location.href + '#song='+id); alert('Link copied to clipboard (hash link)'); }
+      if(action==='queue') { alert('Queued (demo) — this simple clone does not implement a persistent queue'); }
+    });
+
+    // search
+    searchInput.addEventListener('input', ()=> renderSongs(searchInput.value));
+
+    // landing flow
+    function openLanding(){ screenLanding.classList.remove('hidden'); screenApp.classList.add('hidden'); }
+    function openApp(){ screenLanding.classList.add('hidden'); screenApp.classList.remove('hidden'); }
+    btnOpenLogin.addEventListener('click', ()=> openLanding());
+
+    btnContinue.addEventListener('click', ()=>{
+      const name = inputName.value.trim(); if(!name){ alert('Please enter a name'); return; }
+      localStorage.setItem('mini_spotify_name', name);
+      displayNameEl.textContent = name;
+      openApp(); renderSongs(); renderAdminList();
+    });
+    // auto-load name
+    const savedName = localStorage.getItem('mini_spotify_name') || '';
+    if(savedName){ inputName.value = savedName; displayNameEl.textContent = savedName; openApp(); }
+
+    btnLogout.addEventListener('click', ()=>{ localStorage.removeItem('mini_spotify_name'); inputName.value=''; openLanding(); });
+
+    // admin
+    btnOpenAdmin.addEventListener('click', ()=>{ screenAdmin.classList.remove('hidden'); screenLanding.classList.add('hidden'); screenApp.classList.add('hidden'); });
+    btnAdminCancel.addEventListener('click', ()=>{ screenAdmin.classList.add('hidden'); if(localStorage.getItem('mini_spotify_name')) openApp(); else openLanding(); });
+
+    function openAdminPanel(){ screenAdmin.classList.remove('hidden'); adminPanel.classList.remove('hidden'); }
+
+    btnAdminLogin.addEventListener('click', ()=>{
+      const id = adminId.value.trim(); const pass = adminPass.value.trim();
+      if(id===ADMIN_ID && pass===ADMIN_PASS){ adminPanel.classList.remove('hidden'); showToast('Admin logged in'); renderAdminList(); }
+      else alert('Invalid admin credentials');
+    });
+
+    btnAdminLogout.addEventListener('click', ()=>{ adminPanel.classList.add('hidden'); adminId.value=''; adminPass.value=''; alert('Admin logged out'); });
+
+    function populateAdminForm(s){ songTitle.value = s.title; songArtist.value = s.artist; songAudio.value = s.audio; songImage.value = s.image; songTitle.dataset.editId = s.id; }
+
+    btnSaveSong.addEventListener('click', async ()=>{
+      const title = songTitle.value.trim(); const artist = songArtist.value.trim(); const audioUrl = songAudio.value.trim(); const imageUrl = songImage.value.trim();
+      if(!title || !audioUrl){ alert('Please provide at least title and audio URL'); return; }
+      const editId = songTitle.dataset.editId;
+      if(editId){ // update
+        const idx = songs.findIndex(x=>x.id===editId); if(idx>=0){ songs[idx] = {...songs[idx],title,artist,audio:audioUrl,image:imageUrl}; delete songTitle.dataset.editId; saveSongs(songs); renderSongs(searchInput.value); renderAdminList(); showToast('Song updated'); }
+      } else { // add
+        const newSong = {id:uid(),title,artist,audio:audioUrl,image:imageUrl}; songs.unshift(newSong); saveSongs(songs); renderSongs(searchInput.value); renderAdminList(); showToast('Song added');
+        // optional server sync
+        if(API_ENDPOINT && API_KEY){ try{ await fetch(API_ENDPOINT, {method:'POST',headers:{'Content-Type':'application/json','X-API-Key':API_KEY},body:JSON.stringify(newSong)}); showToast('Synced to API'); }catch(e){ console.warn('sync failed',e); }}
+      }
+      // clear form
+      songTitle.value=''; songArtist.value=''; songAudio.value=''; songImage.value='';
+    });
+
+    function renderAdminList(){ adminSongs.innerHTML=''; songs.forEach(s=>{
+      const d = document.createElement('div'); d.style.display='flex'; d.style.alignItems='center'; d.style.justifyContent='space-between'; d.style.padding='6px 0';
+      d.innerHTML = `<div><strong>${escapeHtml(s.title)}</strong> <span class="small muted">— ${escapeHtml(s.artist||'')}</span></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-ghost" data-a="edit" data-id="${s.id}">Edit</button>
+        <button class="btn-ghost" data-a="del" data-id="${s.id}">Delete</button>
+      </div>`;
+      adminSongs.appendChild(d);
+    });
+
+      adminSongs.querySelectorAll('button').forEach(b=>{
+        b.addEventListener('click', ()=>{
+          const a = b.dataset.a; const id = b.dataset.id;
+          if(a==='edit'){ const s = songs.find(x=>x.id===id); populateAdminForm(s); }
+          if(a==='del'){ if(confirm('Delete this song?')){ songs = songs.filter(x=>x.id!==id); saveSongs(songs); renderSongs(searchInput.value); renderAdminList(); }}
+        });
+      });
+    }
+
+    // add local quick
+    btnAddLocal.addEventListener('click', ()=>{ openAdminPanel(); songTitle.focus(); });
+
+    // sync button
+    btnSync.addEventListener('click', async ()=>{
+      if(!API_ENDPOINT || !API_KEY) return alert('Set API_ENDPOINT and API_KEY in the code to enable sync');
+      try{
+        const res = await fetch(API_ENDPOINT+'/bulk', {method:'POST',headers:{'Content-Type':'application/json','X-API-Key':API_KEY},body:JSON.stringify(songs)});
+        if(res.ok) alert('Synced songs to API'); else alert('Sync failed: '+res.status);
+      }catch(e){ alert('Sync error: '+e.message) }
+    });
+
+    // helper toast
+    function showToast(t){ console.log('toast',t); }
+
+    // support deep-linking to a song
+    function checkHash(){ if(location.hash.startsWith('#song=')){ const id = location.hash.split('=')[1]; setTimeout(()=> playSong(id),500); }}
+    checkHash();
+
+    // initial render
+    renderSongs(); renderAdminList();
+  </script>
+</body>
+</html>
